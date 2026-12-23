@@ -1,0 +1,25 @@
+# OS-generated files
+.DS_Store
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+target/
+build/
+coverage/
+.vite/
+
+# Logs and local-only files
+*.log
+*.local
+
+# IDE and editor files
+.idea/
+.vscode/*
+!.vscode/extensions.json
