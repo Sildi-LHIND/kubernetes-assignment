@@ -1,9 +1,11 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.messaging;
+
+import com.example.kubernetes_assignment_backend.service.OrderProcessingService;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import static com.example.kubernetes_assignment_backend.OrderQueueConfiguration.ORDERS_QUEUE;
+import static com.example.kubernetes_assignment_backend.config.OrderQueueConfiguration.ORDERS_QUEUE;
 
 @Component
 public class OrderMessageListener {

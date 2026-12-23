@@ -1,4 +1,6 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.config;
+
+import com.example.kubernetes_assignment_backend.messaging.OrderParkingLotRecoverer;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;

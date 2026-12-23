@@ -1,4 +1,4 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.model;
 
 import java.time.Instant;
 

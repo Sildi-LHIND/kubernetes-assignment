@@ -1,7 +1,12 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.service;
 
 import java.time.Instant;
 import java.util.List;
+
+import com.example.kubernetes_assignment_backend.dto.CreateOrderRequest;
+import com.example.kubernetes_assignment_backend.model.Order;
+import com.example.kubernetes_assignment_backend.model.OrderStatus;
+import com.example.kubernetes_assignment_backend.repository.OrderRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

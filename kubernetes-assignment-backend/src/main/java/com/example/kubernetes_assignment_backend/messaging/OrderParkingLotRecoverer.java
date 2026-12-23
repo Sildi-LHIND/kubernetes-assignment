@@ -1,7 +1,10 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.messaging;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+
+import com.example.kubernetes_assignment_backend.model.Order;
+import com.example.kubernetes_assignment_backend.model.OrderStatus;
 
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
@@ -15,7 +18,7 @@ import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static com.example.kubernetes_assignment_backend.OrderStatus.PENDING;
+import static com.example.kubernetes_assignment_backend.model.OrderStatus.PENDING;
 
 @Component
 public class OrderParkingLotRecoverer implements MessageRecoverer {

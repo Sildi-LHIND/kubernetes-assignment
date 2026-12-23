@@ -1,8 +1,11 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.messaging;
 
 import java.time.Instant;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.example.kubernetes_assignment_backend.model.Order;
+import com.example.kubernetes_assignment_backend.repository.OrderRepository;
 
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.MessageDeliveryMode;
@@ -17,8 +20,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import static com.example.kubernetes_assignment_backend.OrderQueueConfiguration.ORDERS_EXCHANGE;
-import static com.example.kubernetes_assignment_backend.OrderQueueConfiguration.ORDERS_ROUTING_KEY;
+import static com.example.kubernetes_assignment_backend.config.OrderQueueConfiguration.ORDERS_EXCHANGE;
+import static com.example.kubernetes_assignment_backend.config.OrderQueueConfiguration.ORDERS_ROUTING_KEY;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

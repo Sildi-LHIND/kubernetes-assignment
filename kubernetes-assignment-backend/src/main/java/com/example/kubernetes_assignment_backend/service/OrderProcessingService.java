@@ -1,6 +1,10 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.service;
 
 import java.time.Instant;
+
+import com.example.kubernetes_assignment_backend.model.Order;
+import com.example.kubernetes_assignment_backend.model.OrderStatus;
+import com.example.kubernetes_assignment_backend.repository.OrderRepository;
 
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,10 +14,10 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-import static com.example.kubernetes_assignment_backend.OrderStatus.CONFIRMED;
-import static com.example.kubernetes_assignment_backend.OrderStatus.PENDING;
-import static com.example.kubernetes_assignment_backend.OrderStatus.PARKED;
-import static com.example.kubernetes_assignment_backend.OrderStatus.REJECTED;
+import static com.example.kubernetes_assignment_backend.model.OrderStatus.CONFIRMED;
+import static com.example.kubernetes_assignment_backend.model.OrderStatus.PENDING;
+import static com.example.kubernetes_assignment_backend.model.OrderStatus.PARKED;
+import static com.example.kubernetes_assignment_backend.model.OrderStatus.REJECTED;
 
 @Service
 public class OrderProcessingService {

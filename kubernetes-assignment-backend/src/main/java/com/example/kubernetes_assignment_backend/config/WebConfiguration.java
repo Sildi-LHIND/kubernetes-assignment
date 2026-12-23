@@ -1,4 +1,4 @@
-package com.example.kubernetes_assignment_backend;
+package com.example.kubernetes_assignment_backend.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;

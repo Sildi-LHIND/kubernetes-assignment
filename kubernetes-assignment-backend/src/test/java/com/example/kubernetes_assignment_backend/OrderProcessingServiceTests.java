@@ -1,5 +1,10 @@
 package com.example.kubernetes_assignment_backend;
 
+import com.example.kubernetes_assignment_backend.model.Order;
+import com.example.kubernetes_assignment_backend.model.OrderStatus;
+import com.example.kubernetes_assignment_backend.repository.OrderRepository;
+import com.example.kubernetes_assignment_backend.service.OrderProcessingService;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
