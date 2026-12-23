@@ -148,6 +148,16 @@
   box-shadow: 0 0 0 3px #fbf2de;
 }
 
+.status-indicator.connected {
+  background: #229477;
+  box-shadow: 0 0 0 3px #e0f3ed;
+}
+
+.status-indicator.unavailable {
+  background: #c76b62;
+  box-shadow: 0 0 0 3px #fcecea;
+}
+
 .sidebar-status div {
   display: grid;
   gap: 3px;
@@ -216,11 +226,31 @@
   font-weight: 600;
 }
 
+.preview-chip.connected {
+  border-color: #d7eee6;
+  color: #267c66;
+  background: #f0faf6;
+}
+
+.preview-chip.unavailable {
+  border-color: #f1d8d5;
+  color: #a64e47;
+  background: #fff7f6;
+}
+
 .preview-chip .status-indicator {
   width: 6px;
   height: 6px;
   margin: 0;
   box-shadow: none;
+}
+
+.preview-chip .status-indicator.connected {
+  background: #229477;
+}
+
+.preview-chip .status-indicator.unavailable {
+  background: #c76b62;
 }
 
 .page-content {
@@ -290,6 +320,13 @@ h1 {
   transform: translateY(-1px);
   background: #0e7565;
   box-shadow: 0 5px 11px rgba(19, 132, 114, 0.18);
+}
+
+.primary-button:disabled {
+  transform: none;
+  cursor: wait;
+  opacity: 0.7;
+  box-shadow: none;
 }
 
 .primary-button .icon {
@@ -562,6 +599,11 @@ h2 {
   background: #fdf0ee;
 }
 
+.status-badge.parked {
+  color: #7965a4;
+  background: #f2eef9;
+}
+
 .badge-dot {
   width: 5px;
   height: 5px;
@@ -583,6 +625,17 @@ h2 {
   border-top: 1px solid #f0f2f1;
   color: #9aa5a3;
   font-size: 9px;
+}
+
+.orders-error {
+  margin: 13px 21px 0;
+  padding: 9px 10px;
+  border: 1px solid #f1d8d5;
+  border-radius: 6px;
+  color: #a64e47;
+  background: #fff7f6;
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 .note-dot {
@@ -939,6 +992,11 @@ h2 {
   .filter-row {
     padding-right: 15px;
     padding-left: 15px;
+  }
+
+  .orders-error {
+    margin-right: 15px;
+    margin-left: 15px;
   }
 
   .orders-table th:first-child,
