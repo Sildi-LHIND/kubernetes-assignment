@@ -44,7 +44,7 @@ spec:
             - name: MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: backend-credentials
+                  name: mongodb-credentials
                   key: MONGODB_URI
             - name: SPRING_RABBITMQ_USERNAME
               valueFrom:
