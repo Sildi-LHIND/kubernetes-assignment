@@ -1,26 +1,51 @@
-# RabbitMQ
+# Kubernetes deployment
 
-The RabbitMQ StatefulSet runs one replica and stores broker data in a persistent
-volume. It expects a `rabbitmq-credentials` Secret with `username` and
-`password` keys. Set your own credentials in the ignored local file
-`rabbitmq-secret.yaml` (use `rabbitmq-secret.example.yaml` as a reference), then
-create the Secret in the namespace where RabbitMQ will run:
+The manifests deploy RabbitMQ, the backend, and the frontend into the
+`kubernetes-assignment` namespace. RabbitMQ and both application components
+run as single replicas. RabbitMQ stores its data in a persistent volume.
+
+## Secrets and configuration
+
+The ignored local files `rabbitmq-secret.yaml` and `backend-secret.yaml` contain
+the credentials migrated from the local backend environment file. Do not commit
+them. The tracked `*-secret.example.yaml` files are templates only. Kubernetes
+Secrets are not encrypted in these YAML files; restrict cluster access and
+enable encryption at rest for Secrets in your cluster.
+
+The backend uses `backend-configmap.yaml` for non-sensitive settings and reads
+`MONGODB_URI` from `backend-secret.yaml`. Its RabbitMQ username and password
+come from the same `rabbitmq-credentials` Secret used by the RabbitMQ
+StatefulSet. The frontend ConfigMap points nginx at the in-cluster `backend`
+Service.
+
+The existing MongoDB URI is copied from the local backend environment file.
+Make sure its hostname is reachable from Kubernetes pods; a host-only name such
+as `host.containers.internal` may not resolve in your cluster.
+
+## Build and deploy
+
+Build the images from their respective directories and make them available to
+your Kubernetes cluster (push them to a registry or load them into the local
+cluster):
 
 ```sh
+(cd kubernetes-assignment-backend && podman build -t kubernetes-assignment-backend:latest -f Containerfile .)
+(cd kubernetes-assignment-frontend && podman build -t kubernetes-assignment-frontend:latest -f Containerfile .)
+```
+
+Apply the Secrets and ConfigMaps before the workloads:
+
+```sh
+kubectl apply -f kubernetes/namespace.yaml
 kubectl apply -f kubernetes/rabbitmq-secret.yaml
-```
-
-Then apply the RabbitMQ manifest:
-
-```sh
+kubectl apply -f kubernetes/backend-secret.yaml
+kubectl apply -f kubernetes/backend-configmap.yaml
+kubectl apply -f kubernetes/frontend-configmap.yaml
 kubectl apply -f kubernetes/rabbitmq.yaml
+kubectl apply -f kubernetes/backend.yaml
+kubectl apply -f kubernetes/frontend.yaml
 ```
 
-The headless `rabbitmq` service provides in-cluster access on port `5672` for
-AMQP and port `15672` for the management UI. Configure the backend with
-`SPRING_RABBITMQ_HOST=rabbitmq`, `SPRING_RABBITMQ_PORT=5672`, and the same
-username and password stored in the Secret.
-
-The cluster must have a default StorageClass capable of provisioning
-`ReadWriteOnce` volumes, or a suitable StorageClass must be set on the PVC
-template.
+The frontend is exposed through a `LoadBalancer` Service on port `80`. The
+backend remains internal on port `8080`. The cluster needs a default
+`ReadWriteOnce` StorageClass for RabbitMQ's persistent volume.
