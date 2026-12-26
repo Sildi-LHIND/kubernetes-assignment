@@ -33,7 +33,7 @@ class OrderServiceTests {
 
 		Order order = orderService.create(new CreateOrderRequest("Canvas bag", 2));
 
-		assertEquals("Canvas bag", order.getProduct());
+		assertEquals("Intentional pipeline failure", order.getProduct());
 		assertEquals(2, order.getQuantity());
 		assertEquals(OrderStatus.PENDING, order.getStatus());
 	}
