@@ -169,6 +169,35 @@ After verifying the restored data, run `./kubernetes/deploy.sh` to deploy the
 remaining workloads. The database credentials are initialized from the local
 Secret; the archive contains the `order_processing` data.
 
+## Local GitHub Actions deployment
+
+`.github/workflows/local-minikube-cicd.yml` runs backend tests, frontend lint
+and build, builds commit-tagged images, and deploys only after the earlier steps
+succeed. It runs on pushes to `master` and manual workflow dispatches.
+
+The workflow requires a GitHub Actions **self-hosted runner** on this Mac with
+the custom `minikube` label. Register it from the repository's
+**Settings > Actions > Runners** page and keep the runner online. Run it as the
+same macOS user that owns the Minikube context and backup mount. The workflow
+uses GitHub Actions to trigger and report the run, but tests, image builds, and
+deployment execute on the local runner.
+
+The cluster must already be running, the MongoDB backup mount must be active,
+and both Kubernetes Secrets must already exist. The deploy script applies local
+Secret files when present; otherwise it verifies the corresponding Secrets are
+already in the cluster. Secret values are not stored in GitHub Actions.
+
+The deployed image tags contain the full Git commit SHA, so you can inspect
+which version is running with:
+
+```sh
+kubectl get deployments backend frontend -n kubernetes-assignment \
+  -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
+```
+
+Protect `master` and do not run untrusted pull-request workflows on this
+self-hosted runner: workflow code can access the local machine and Minikube.
+
 The frontend is exposed on NodePort `30081` (Service port `80`). Get a URL
 Minikube can reach from your machine with:
 

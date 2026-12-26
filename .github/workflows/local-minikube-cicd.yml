@@ -1,0 +1,78 @@
+name: Local Minikube CI/CD
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-minikube-deploy
+  cancel-in-progress: false
+
+jobs:
+  test-build-deploy:
+    runs-on: [self-hosted, macOS, minikube]
+    timeout-minutes: 60
+    steps:
+      - name: Check out commit
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: kubernetes-assignment-frontend/package-lock.json
+
+      - name: Test backend
+        working-directory: kubernetes-assignment-backend
+        run: ./mvnw -B test
+
+      - name: Check frontend
+        working-directory: kubernetes-assignment-frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Build Minikube images
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          minikube image build \
+            --tag "kubernetes-assignment-backend:${IMAGE_TAG}" \
+            --file Containerfile \
+            kubernetes-assignment-backend
+
+          minikube image build \
+            --tag "kubernetes-assignment-frontend:${IMAGE_TAG}" \
+            --file Containerfile \
+            kubernetes-assignment-frontend
+
+      - name: Deploy to local Minikube
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: ./kubernetes/deploy.sh
+
+      - name: Record deployed commit
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          {
+            echo "Deployed commit: \`${GITHUB_SHA}\`"
+            echo
+            echo "Images:"
+            echo "- \`kubernetes-assignment-backend:${IMAGE_TAG}\`"
+            echo "- \`kubernetes-assignment-frontend:${IMAGE_TAG}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
