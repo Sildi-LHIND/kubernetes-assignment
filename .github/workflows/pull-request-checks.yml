@@ -1,0 +1,51 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out commit
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: kubernetes-assignment-frontend/package-lock.json
+
+      - name: Test backend
+        working-directory: kubernetes-assignment-backend
+        run: ./mvnw -B test
+
+      - name: Check frontend
+        working-directory: kubernetes-assignment-frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Build backend container image
+        working-directory: kubernetes-assignment-backend
+        run: docker build --file Containerfile --tag kubernetes-assignment-backend:pr .
+
+      - name: Build frontend container image
+        working-directory: kubernetes-assignment-frontend
+        run: docker build --file Containerfile --tag kubernetes-assignment-frontend:pr .

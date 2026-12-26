@@ -173,7 +173,17 @@ Secret; the archive contains the `order_processing` data.
 
 `.github/workflows/local-minikube-cicd.yml` runs backend tests, frontend lint
 and build, builds commit-tagged images, and deploys only after the earlier steps
-succeed. It runs on pushes to `master` and manual workflow dispatches.
+succeed. It runs on pushes to `main` and manual workflow dispatches.
+
+`.github/workflows/pull-request-checks.yml` runs backend tests, frontend lint
+and build, and both container image builds for pull requests targeting `main`.
+It uses a GitHub-hosted runner and does not deploy to Minikube.
+
+To block merges when these checks fail, configure a ruleset or branch protection
+rule for `main` in **Settings > Rules > Rulesets** (or **Settings > Branches**):
+require a pull request and require the **Validate** status check to pass. The
+workflow must first be merged into `main`; then run it on a pull request so the
+`Validate` check is available to select in the rule.
 
 The workflow requires a GitHub Actions **self-hosted runner** on this Mac with
 the custom `minikube` label. Register it from the repository's
@@ -195,7 +205,7 @@ kubectl get deployments backend frontend -n kubernetes-assignment \
   -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
 ```
 
-Protect `master` and do not run untrusted pull-request workflows on this
+Protect `main` and do not run untrusted pull-request workflows on this
 self-hosted runner: workflow code can access the local machine and Minikube.
 
 The frontend is exposed on NodePort `30081` (Service port `80`). Get a URL
