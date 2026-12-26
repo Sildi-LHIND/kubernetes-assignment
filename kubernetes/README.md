@@ -4,10 +4,10 @@ The manifests deploy MongoDB, RabbitMQ, the backend, and the frontend into the
 `kubernetes-assignment` namespace. Each workload runs as a single replica.
 MongoDB and RabbitMQ store their data in persistent volumes.
 
-Manifests are grouped by purpose: `workloads/` contains Deployments, Services,
-and the RabbitMQ StatefulSet; `configmaps/` contains runtime configuration;
-`secrets/` contains local credential manifests; and each config/secret folder
-has an `examples/` subfolder with tracked templates.
+Manifests are grouped by purpose: `services/` contains Kubernetes Services;
+`workloads/` contains Deployments and StatefulSets; `configmaps/` contains
+runtime configuration; `secrets/` contains local credential manifests; and
+each config/secret folder has an `examples/` subfolder with tracked templates.
 
 ## Secrets and configuration
 
@@ -94,8 +94,9 @@ minikube image build \
 ```
 
 The script checks the Minikube context, required images, and local Secret files.
-It applies the namespace, configuration, and database workloads first, waits
-for RabbitMQ and MongoDB to become ready, then deploys the backend and frontend.
+It applies the namespace, configuration, and Services first, then deploys the
+database workloads and waits for RabbitMQ and MongoDB to become ready before
+deploying the backend and frontend.
 
 The frontend is exposed on NodePort `30081` (Service port `80`). Get a URL
 Minikube can reach from your machine with:
