@@ -37,34 +37,74 @@ bind your machine's port `27017` and will not conflict with the MongoDB already
 installed there. The in-cluster database is separate and starts empty; no data
 is copied from or written to the MongoDB on your machine.
 
-## Build and deploy
+## Run on Minikube
 
-Build the images from their respective directories and make them available to
-your Kubernetes cluster (push them to a registry or load them into the local
-cluster):
+These steps assume you are running the Minikube cluster selected by the
+`minikube` kubectl context. Run commands from the repository root.
 
-```sh
-(cd kubernetes-assignment-backend && podman build -t kubernetes-assignment-backend:latest -f Containerfile .)
-(cd kubernetes-assignment-frontend && podman build -t kubernetes-assignment-frontend:latest -f Containerfile .)
-```
+### 1. Start the cluster
 
-Apply the Secrets and ConfigMaps before the workloads:
+Start Minikube if it is not already running and select its kubectl context:
 
 ```sh
-kubectl apply -f kubernetes/namespace.yaml
-kubectl apply -f kubernetes/secrets/rabbitmq-secret.yaml
-kubectl apply -f kubernetes/secrets/mongodb-secret.yaml
-kubectl apply -f kubernetes/configmaps/backend-configmap.yaml
-kubectl apply -f kubernetes/configmaps/frontend-configmap.yaml
-kubectl apply -f kubernetes/configmaps/mongodb-init-configmap.yaml
-kubectl apply -f kubernetes/workloads/rabbitmq.yaml
-kubectl apply -f kubernetes/workloads/mongodb.yaml
-kubectl apply -f kubernetes/workloads/backend.yaml
-kubectl apply -f kubernetes/workloads/frontend.yaml
+minikube start
+kubectl config use-context minikube
+kubectl get nodes
 ```
 
-The frontend is exposed through a `NodePort` Service at
-`http://<node-ip>:30081` (Service port `80`). NodePort `30080` is already
-assigned in the current cluster, so the frontend uses `30081`. The backend
-remains internal on port `8080`. The cluster needs a default `ReadWriteOnce`
-StorageClass for the MongoDB and RabbitMQ persistent volumes.
+The cluster needs a default `ReadWriteOnce` StorageClass for the MongoDB and
+RabbitMQ persistent volumes.
+
+### 2. Prepare credentials
+
+The real Secret manifests are ignored by Git. If they are missing (for example,
+in a fresh clone), copy the templates and replace every placeholder before
+applying them:
+
+```sh
+cp kubernetes/secrets/examples/rabbitmq-secret.example.yaml kubernetes/secrets/rabbitmq-secret.yaml
+cp kubernetes/secrets/examples/mongodb-secret.example.yaml kubernetes/secrets/mongodb-secret.yaml
+```
+
+Keep `MONGO_APP_PASSWORD` and the password in `MONGODB_URI` identical. The
+backend's RabbitMQ username and password must match the RabbitMQ Secret. Do not
+commit the real Secret files.
+
+### 3. Build the application images in Minikube
+
+Build the images directly into Minikube so the Deployments can use them without
+a remote registry:
+
+```sh
+minikube image build \
+  --tag kubernetes-assignment-backend:latest \
+  --file Containerfile \
+  kubernetes-assignment-backend
+
+minikube image build \
+  --tag kubernetes-assignment-frontend:latest \
+  --file Containerfile \
+  kubernetes-assignment-frontend
+```
+
+### 4. Deploy the application
+
+```sh
+./kubernetes/deploy.sh
+```
+
+The script checks the Minikube context, required images, and local Secret files.
+It applies the namespace, configuration, and database workloads first, waits
+for RabbitMQ and MongoDB to become ready, then deploys the backend and frontend.
+
+The frontend is exposed on NodePort `30081` (Service port `80`). Get a URL
+Minikube can reach from your machine with:
+
+```sh
+minikube service frontend --url -n kubernetes-assignment
+```
+
+Open the printed URL in a browser. The backend remains internal on port `8080`;
+the frontend's nginx proxy sends `/api` requests to it. MongoDB and RabbitMQ
+remain internal to the cluster. MongoDB's port `27017` is not bound on the host,
+so it does not conflict with a MongoDB installation on your machine.
