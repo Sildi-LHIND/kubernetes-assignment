@@ -31,6 +31,13 @@ MongoDB initialization scripts run only when the persistent data directory is
 empty. Changing the Secret later does not automatically rotate users in an
 already-initialized database.
 
+The MongoDB StatefulSet's persistent volume survives pod restarts and normal
+redeployments, but it belongs to Minikube and is not a backup if the cluster is
+deleted. A daily CronJob writes compressed `mongodump` archives to
+`$HOME/kubernetes-assignment-backups` on the Mac through a Minikube host mount.
+Keep that folder outside the repository and any synced folder. Backups are not
+automatically deleted, so monitor the folder's disk usage.
+
 The MongoDB Service uses port `27017` inside the cluster only. The MongoDB
 workload does not use `hostPort`, `hostNetwork`, or `NodePort`, so it does not
 bind your machine's port `27017` and will not conflict with the MongoDB already
@@ -55,7 +62,24 @@ kubectl get nodes
 The cluster needs a default `ReadWriteOnce` StorageClass for the MongoDB and
 RabbitMQ persistent volumes.
 
-### 2. Prepare credentials
+### 2. Prepare the local MongoDB backup folder
+
+Create the host folder and marker file, then run the mount command in its own
+terminal. Keep that terminal open while Minikube is expected to create backups:
+
+```sh
+mkdir -p "$HOME/kubernetes-assignment-backups"
+chmod 700 "$HOME/kubernetes-assignment-backups"
+touch "$HOME/kubernetes-assignment-backups/.kubernetes-assignment-backup-mount"
+minikube mount "$HOME/kubernetes-assignment-backups:/mnt/kubernetes-assignment-backups"
+```
+
+The marker makes the backup job fail rather than accidentally writing archives
+to Minikube's own filesystem when the host folder is not mounted. The CronJob
+runs daily at 02:00 Europe/Berlin time, but only while Minikube and this mount
+are running. A run missed by up to 24 hours can start when the cluster returns.
+
+### 3. Prepare credentials
 
 The real Secret manifests are ignored by Git. If they are missing (for example,
 in a fresh clone), copy the templates and replace every placeholder before
@@ -70,7 +94,7 @@ Keep `MONGO_APP_PASSWORD` and the password in `MONGODB_URI` identical. The
 backend's RabbitMQ username and password must match the RabbitMQ Secret. Do not
 commit the real Secret files.
 
-### 3. Build the application images in Minikube
+### 4. Build the application images in Minikube
 
 Build the images directly into Minikube so the Deployments can use them without
 a remote registry:
@@ -87,7 +111,7 @@ minikube image build \
   kubernetes-assignment-frontend
 ```
 
-### 4. Deploy the application
+### 5. Deploy the application
 
 ```sh
 ./kubernetes/deploy.sh
@@ -97,6 +121,53 @@ The script checks the Minikube context, required images, and local Secret files.
 It applies the namespace, configuration, and Services first, then deploys the
 database workloads and waits for RabbitMQ and MongoDB to become ready before
 deploying the backend and frontend.
+
+The script also applies the MongoDB backup CronJob. To run a backup immediately
+instead of waiting for the next scheduled run:
+
+```sh
+kubectl create job \
+  "mongodb-backup-manual-$(date -u +%Y%m%d%H%M%S)" \
+  --from=cronjob/mongodb-backup \
+  -n kubernetes-assignment
+```
+
+Check for a completed job with `kubectl get jobs -n kubernetes-assignment` and
+confirm that a timestamped `.archive.gz` file appeared in
+`$HOME/kubernetes-assignment-backups`.
+
+The backup logic lives in `kubernetes/scripts/mongodb-backup.sh`. The deploy
+script publishes it as the `mongodb-backup-script` ConfigMap, which the
+CronJob mounts read-only and invokes with `/bin/sh`.
+
+### Restore a backup
+
+Start a fresh Minikube cluster and the host mount above. Apply the namespace,
+MongoDB Secret, initialization ConfigMap, MongoDB Service, and MongoDB
+StatefulSet, then wait for MongoDB:
+
+```sh
+kubectl apply -f kubernetes/namespace.yaml
+kubectl apply -f kubernetes/secrets/mongodb-secret.yaml \
+  -f kubernetes/configmaps/mongodb-init-configmap.yaml \
+  -f kubernetes/services/mongodb.yaml \
+  -f kubernetes/workloads/mongodb.yaml
+kubectl rollout status statefulset/mongodb -n kubernetes-assignment --timeout=5m
+```
+
+Copy the chosen archive into the MongoDB pod and restore it into the fresh,
+empty database (replace the filename with the archive you want to restore):
+
+```sh
+kubectl cp "$HOME/kubernetes-assignment-backups/order_processing-YYYYMMDDTHHMMSSZ.archive.gz" \
+  kubernetes-assignment/mongodb-0:/tmp/order_processing.archive.gz
+kubectl exec -n kubernetes-assignment mongodb-0 -- sh -c \
+  'mongorestore --host 127.0.0.1 --username "$MONGO_APP_USERNAME" --password "$MONGO_APP_PASSWORD" --authenticationDatabase order_processing --db order_processing --archive=/tmp/order_processing.archive.gz --gzip'
+```
+
+After verifying the restored data, run `./kubernetes/deploy.sh` to deploy the
+remaining workloads. The database credentials are initialized from the local
+Secret; the archive contains the `order_processing` data.
 
 The frontend is exposed on NodePort `30081` (Service port `80`). Get a URL
 Minikube can reach from your machine with:

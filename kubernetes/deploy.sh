@@ -4,6 +4,8 @@ set -euo pipefail
 KUBERNETES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPOSITORY_DIR="$(cd -- "${KUBERNETES_DIR}/.." && pwd)"
 NAMESPACE="kubernetes-assignment"
+BACKUP_MOUNT_PATH="/mnt/kubernetes-assignment-backups"
+BACKUP_MOUNT_MARKER=".kubernetes-assignment-backup-mount"
 
 for command in kubectl minikube; do
   if ! command -v "${command}" >/dev/null 2>&1; then
@@ -21,6 +23,17 @@ fi
 
 if ! minikube status >/dev/null; then
   printf 'Minikube is not running. Start it with "minikube start" before deploying.\n' >&2
+  exit 1
+fi
+
+if ! minikube ssh -- test -f "${BACKUP_MOUNT_PATH}/${BACKUP_MOUNT_MARKER}"; then
+  printf 'The local MongoDB backup folder is not mounted into Minikube.\n' >&2
+  printf 'In another terminal, run:\n' >&2
+  printf '  mkdir -p "$HOME/kubernetes-assignment-backups"\n' >&2
+  printf '  chmod 700 "$HOME/kubernetes-assignment-backups"\n' >&2
+  printf '  touch "$HOME/kubernetes-assignment-backups/%s"\n' "${BACKUP_MOUNT_MARKER}" >&2
+  printf '  minikube mount "$HOME/kubernetes-assignment-backups:%s"\n' "${BACKUP_MOUNT_PATH}" >&2
+  printf 'Keep the minikube mount command running, then rerun this script.\n' >&2
   exit 1
 fi
 
@@ -62,6 +75,12 @@ kubectl apply \
 
 kubectl rollout status "statefulset/rabbitmq" -n "${NAMESPACE}" --timeout=5m
 kubectl rollout status "statefulset/mongodb" -n "${NAMESPACE}" --timeout=5m
+kubectl create configmap mongodb-backup-script \
+  --from-file=backup.sh=kubernetes/scripts/mongodb-backup.sh \
+  --namespace="${NAMESPACE}" \
+  --dry-run=client \
+  -o yaml | kubectl apply -f -
+kubectl apply -f kubernetes/workloads/mongodb-backup-cronjob.yaml
 
 kubectl apply \
   -f kubernetes/workloads/backend.yaml \
