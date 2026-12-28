@@ -42,6 +42,11 @@ jobs:
           npm run lint
           npm run build
 
+      - name: Validate Kubernetes manifests
+        uses: docker://ghcr.io/yannh/kubeconform:v0.6.7
+        with:
+          args: -strict -summary kubernetes
+
       - name: Build backend container image
         working-directory: kubernetes-assignment-backend
         run: docker build --file Containerfile --tag kubernetes-assignment-backend:pr .
