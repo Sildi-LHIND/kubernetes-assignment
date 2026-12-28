@@ -15,6 +15,13 @@ spec:
       labels:
         app.kubernetes.io/name: backend
     spec:
+      nodeSelector:
+        role: worker-assignment-a
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: application
+          effect: NoSchedule
       containers:
         - name: backend
           image: kubernetes-assignment-backend:latest

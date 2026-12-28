@@ -16,6 +16,13 @@ spec:
       labels:
         app.kubernetes.io/name: rabbitmq
     spec:
+      nodeSelector:
+        role: worker-assignment-b
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: data
+          effect: NoSchedule
       terminationGracePeriodSeconds: 60
       containers:
         - name: rabbitmq

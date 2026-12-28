@@ -21,6 +21,13 @@ spec:
           labels:
             app.kubernetes.io/name: mongodb-backup
         spec:
+          nodeSelector:
+            role: worker-assignment-b
+          tolerations:
+            - key: workload
+              operator: Equal
+              value: data
+              effect: NoSchedule
           restartPolicy: Never
           automountServiceAccountToken: false
           containers:
