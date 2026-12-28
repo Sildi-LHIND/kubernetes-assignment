@@ -56,11 +56,13 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           minikube image build \
+            --all \
             --tag "kubernetes-assignment-backend:${IMAGE_TAG}" \
             --file Containerfile \
             kubernetes-assignment-backend
 
           minikube image build \
+            --all \
             --tag "kubernetes-assignment-frontend:${IMAGE_TAG}" \
             --file Containerfile \
             kubernetes-assignment-frontend
