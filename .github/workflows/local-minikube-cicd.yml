@@ -65,6 +65,18 @@ jobs:
             --file Containerfile \
             kubernetes-assignment-frontend
 
+      - name: Diagnose Minikube
+        run: |
+          echo "user=$(whoami) HOME=$HOME"
+          echo "MINIKUBE_HOME=${MINIKUBE_HOME:-<unset>}"
+          echo "KUBECONFIG=${KUBECONFIG:-<unset>}"
+          command -v minikube || true
+          minikube profile list || true
+          minikube status -p minikube || true
+          minikube status || true
+          kubectl config current-context || true
+          kubectl get nodes || true
+
       - name: Deploy to local Minikube
         env:
           IMAGE_TAG: ${{ github.sha }}
