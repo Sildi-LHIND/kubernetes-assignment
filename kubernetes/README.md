@@ -62,7 +62,44 @@ kubectl get nodes
 The cluster needs a default `ReadWriteOnce` StorageClass for the MongoDB and
 RabbitMQ persistent volumes.
 
-### 2. Prepare the local MongoDB backup folder
+### 2. Assign workloads to the worker nodes
+
+The worker nodes are dedicated using their existing `role` labels:
+
+| Node | Role | Workloads |
+| --- | --- | --- |
+| `minikube-m03` | `worker-assignment-a` | Frontend and backend |
+| `minikube-m04` | `worker-assignment-b` | MongoDB, RabbitMQ, and MongoDB backup jobs |
+
+The workload manifests select the appropriate `role` and tolerate a matching
+`NoSchedule` taint. A toleration allows a pod onto a tainted node; the node
+selector chooses which node it uses. Confirm the labels, then taint the nodes:
+
+```sh
+kubectl get nodes -L role
+kubectl taint nodes minikube-m03 workload=application:NoSchedule
+kubectl taint nodes minikube-m04 workload=data:NoSchedule
+```
+
+The taints are cluster configuration and are not applied by
+`kubernetes/deploy.sh`. If you need to remove them, run:
+
+```sh
+kubectl taint nodes minikube-m03 workload-
+kubectl taint nodes minikube-m04 workload-
+```
+
+MongoDB and RabbitMQ use persistent volumes. Choose their worker placement
+before their claims are provisioned: a locally provisioned volume may be tied
+to the node where it was created. Before moving an existing StatefulSet, check
+the bound PV's node affinity and back up any data you need to keep.
+
+The backup CronJob is also pinned to `minikube-m04` because its `hostPath`
+backup directory is node-local. Ensure the Minikube host mount is available on
+that worker; a mount on a different node will not make the directory available
+to the CronJob.
+
+### 3. Prepare the local MongoDB backup folder
 
 Create the host folder and marker file, then run the mount command in its own
 terminal. Keep that terminal open while Minikube is expected to create backups:
@@ -79,7 +116,7 @@ to Minikube's own filesystem when the host folder is not mounted. The CronJob
 runs daily at 02:00 Europe/Berlin time, but only while Minikube and this mount
 are running. A run missed by up to 24 hours can start when the cluster returns.
 
-### 3. Prepare credentials
+### 4. Prepare credentials
 
 The real Secret manifests are ignored by Git. If they are missing (for example,
 in a fresh clone), copy the templates and replace every placeholder before
@@ -94,7 +131,7 @@ Keep `MONGO_APP_PASSWORD` and the password in `MONGODB_URI` identical. The
 backend's RabbitMQ username and password must match the RabbitMQ Secret. Do not
 commit the real Secret files.
 
-### 4. Build the application images in Minikube
+### 5. Build the application images in Minikube
 
 Build the images directly into Minikube so the Deployments can use them without
 a remote registry:
@@ -111,7 +148,7 @@ minikube image build \
   kubernetes-assignment-frontend
 ```
 
-### 5. Deploy the application
+### 6. Deploy the application
 
 ```sh
 ./kubernetes/deploy.sh
