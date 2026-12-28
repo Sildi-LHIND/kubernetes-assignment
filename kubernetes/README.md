@@ -62,18 +62,21 @@ kubectl get nodes
 The cluster needs a default `ReadWriteOnce` StorageClass for the MongoDB and
 RabbitMQ persistent volumes.
 
-### 2. Assign workloads to the worker nodes
+### 2. Assign workloads to the nodes
 
-The worker nodes are dedicated using their existing `role` labels:
+The workers are dedicated using their existing `role` labels. The backup job
+runs on the primary `minikube` node:
 
 | Node | Role | Workloads |
 | --- | --- | --- |
 | `minikube-m03` | `worker-assignment-a` | Frontend and backend |
-| `minikube-m04` | `worker-assignment-b` | MongoDB, RabbitMQ, and MongoDB backup jobs |
+| `minikube-m04` | `worker-assignment-b` | MongoDB and RabbitMQ |
+| `minikube` | `control-plane` | MongoDB backup jobs |
 
-The workload manifests select the appropriate `role` and tolerate a matching
-`NoSchedule` taint. A toleration allows a pod onto a tainted node; the node
-selector chooses which node it uses. Confirm the labels, then taint the nodes:
+The worker workload manifests select the appropriate `role` and tolerate a
+matching `NoSchedule` taint. A toleration allows a pod onto a tainted node; the
+node selector chooses which node it uses. Confirm the labels, then taint the
+workers:
 
 ```sh
 kubectl get nodes -L role
@@ -94,10 +97,10 @@ before their claims are provisioned: a locally provisioned volume may be tied
 to the node where it was created. Before moving an existing StatefulSet, check
 the bound PV's node affinity and back up any data you need to keep.
 
-The backup CronJob is also pinned to `minikube-m04` because its `hostPath`
-backup directory is node-local. Ensure the Minikube host mount is available on
-that worker; a mount on a different node will not make the directory available
-to the CronJob.
+The backup CronJob is pinned to the primary `minikube` node with a hostname
+selector. The `minikube mount` command exposes the Mac backup folder to that
+node, and `hostPath` is node-local; the directory would not be available if the
+CronJob ran on `minikube-m04`.
 
 ### 3. Prepare the local MongoDB backup folder
 
