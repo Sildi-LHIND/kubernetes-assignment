@@ -133,16 +133,19 @@ commit the real Secret files.
 
 ### 5. Build the application images in Minikube
 
-Build the images directly into Minikube so the Deployments can use them without
-a remote registry:
+Build the images on all Minikube nodes so the Deployments can use them without
+a remote registry. The application pods run on worker nodes, so building only
+on the control-plane node would leave those workers without the images:
 
 ```sh
 minikube image build \
+  --all \
   --tag kubernetes-assignment-backend:latest \
   --file Containerfile \
   kubernetes-assignment-backend
 
 minikube image build \
+  --all \
   --tag kubernetes-assignment-frontend:latest \
   --file Containerfile \
   kubernetes-assignment-frontend
@@ -209,8 +212,9 @@ Secret; the archive contains the `order_processing` data.
 ## Local GitHub Actions deployment
 
 `.github/workflows/local-minikube-cicd.yml` runs backend tests, frontend lint
-and build, builds commit-tagged images, and deploys only after the earlier steps
-succeed. It runs on pushes to `main` and manual workflow dispatches.
+and build on manual dispatches, builds commit-tagged images on all Minikube
+nodes, and deploys only after the image builds succeed. It runs on pushes to
+`main` and manual workflow dispatches.
 
 `.github/workflows/pull-request-checks.yml` runs backend tests, frontend lint
 and build, strict Kubernetes manifest schema validation, and both container
