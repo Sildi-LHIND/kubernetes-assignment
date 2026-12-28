@@ -176,8 +176,9 @@ and build, builds commit-tagged images, and deploys only after the earlier steps
 succeed. It runs on pushes to `main` and manual workflow dispatches.
 
 `.github/workflows/pull-request-checks.yml` runs backend tests, frontend lint
-and build, and both container image builds for pull requests targeting `main`.
-It uses a GitHub-hosted runner and does not deploy to Minikube.
+and build, strict Kubernetes manifest schema validation, and both container
+image builds for pull requests targeting `main`. It uses a GitHub-hosted runner
+and does not deploy to Minikube.
 
 To block merges when these checks fail, configure a ruleset or branch protection
 rule for `main` in **Settings > Rules > Rulesets** (or **Settings > Branches**):
