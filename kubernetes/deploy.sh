@@ -4,8 +4,6 @@ set -euo pipefail
 KUBERNETES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPOSITORY_DIR="$(cd -- "${KUBERNETES_DIR}/.." && pwd)"
 NAMESPACE="kubernetes-assignment"
-BACKUP_MOUNT_PATH="/mnt/kubernetes-assignment-backups"
-BACKUP_MOUNT_MARKER=".kubernetes-assignment-backup-mount"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 
 if [[ ! "${IMAGE_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
@@ -32,16 +30,7 @@ if ! minikube status >/dev/null; then
   exit 1
 fi
 
-if ! minikube ssh -- test -f "${BACKUP_MOUNT_PATH}/${BACKUP_MOUNT_MARKER}"; then
-  printf 'The local MongoDB backup folder is not mounted into Minikube.\n' >&2
-  printf 'In another terminal, run:\n' >&2
-  printf '  mkdir -p "$HOME/kubernetes-assignment-backups"\n' >&2
-  printf '  chmod 700 "$HOME/kubernetes-assignment-backups"\n' >&2
-  printf '  touch "$HOME/kubernetes-assignment-backups/%s"\n' "${BACKUP_MOUNT_MARKER}" >&2
-  printf '  minikube mount "$HOME/kubernetes-assignment-backups:%s"\n' "${BACKUP_MOUNT_PATH}" >&2
-  printf 'Keep the minikube mount command running, then rerun this script.\n' >&2
-  exit 1
-fi
+/bin/sh "${KUBERNETES_DIR}/scripts/mongodb-backup.sh" --ensure-mount
 
 SECRET_NAMES=("rabbitmq-credentials" "mongodb-credentials")
 SECRET_FILES=(

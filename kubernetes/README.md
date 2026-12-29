@@ -104,14 +104,15 @@ CronJob ran on `minikube-m04`.
 
 ### 3. Prepare the local MongoDB backup folder
 
-Create the host folder and marker file, then run the mount command in its own
-terminal. Keep that terminal open while Minikube is expected to create backups:
+The deploy script calls `scripts/mongodb-backup.sh --ensure-mount` to create
+the host folder and marker and start `minikube mount` in the background when
+needed. It waits for the mount before applying workloads. The mount process
+must remain alive while Minikube is expected to create backups; its log is
+written to `$HOME/.minikube/kubernetes-assignment-backup-mount.log`. The same
+script's default mode runs `mongodump` inside the backup CronJob.
 
 ```sh
-mkdir -p "$HOME/kubernetes-assignment-backups"
-chmod 700 "$HOME/kubernetes-assignment-backups"
-touch "$HOME/kubernetes-assignment-backups/.kubernetes-assignment-backup-mount"
-minikube mount "$HOME/kubernetes-assignment-backups:/mnt/kubernetes-assignment-backups"
+./kubernetes/deploy.sh
 ```
 
 The marker makes the backup job fail rather than accidentally writing archives
