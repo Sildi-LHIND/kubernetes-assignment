@@ -260,7 +260,16 @@ Minikube can reach from your machine with:
 minikube service frontend --url -n kubernetes-assignment
 ```
 
-Open the printed URL in a browser. The backend remains internal on port `8080`;
-the frontend's nginx proxy sends `/api` requests to it. MongoDB and RabbitMQ
-remain internal to the cluster. MongoDB's port `27017` is not bound on the host,
-so it does not conflict with a MongoDB installation on your machine.
+Open the printed URL in a browser. The RabbitMQ management dashboard is exposed
+on NodePort `31672` (Service port `15672`). Get its Minikube-accessible URL with:
+
+```sh
+minikube service rabbitmq-management --url -n kubernetes-assignment
+```
+
+Open the printed URL and sign in with the credentials in the
+`rabbitmq-credentials` Secret. The backend remains internal on port `8080`; the
+frontend's nginx proxy sends `/api` requests to it. RabbitMQ's AMQP port `5672`
+and MongoDB's port `27017` remain internal to the cluster. MongoDB's port is not
+bound on the host, so it does not conflict with a MongoDB installation on your
+machine.
