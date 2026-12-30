@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: kubernetes-assignment
+  namespace: backend
   labels:
     app.kubernetes.io/name: backend
 spec:
@@ -33,21 +33,27 @@ spec:
             - configMapRef:
                 name: backend-config
           env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -Djavax.net.ssl.trustStore=/etc/mongodb-tls/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
             - name: MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: mongodb-credentials
+                  name: backend-credentials
                   key: MONGODB_URI
             - name: SPRING_RABBITMQ_USERNAME
               valueFrom:
                 secretKeyRef:
-                  name: rabbitmq-credentials
-                  key: username
+                  name: backend-credentials
+                  key: SPRING_RABBITMQ_USERNAME
             - name: SPRING_RABBITMQ_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: rabbitmq-credentials
-                  key: password
+                  name: backend-credentials
+                  key: SPRING_RABBITMQ_PASSWORD
+          volumeMounts:
+            - name: mongodb-client-tls
+              mountPath: /etc/mongodb-tls
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
@@ -68,3 +74,7 @@ spec:
             limits:
               cpu: "1"
               memory: 1Gi
+      volumes:
+        - name: mongodb-client-tls
+          secret:
+            secretName: mongodb-client-tls

@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: rabbitmq
-  namespace: kubernetes-assignment
+  namespace: rabbitmq
   labels:
     app.kubernetes.io/name: rabbitmq
 spec:

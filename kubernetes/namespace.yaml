@@ -1,4 +1,27 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kubernetes-assignment
+  name: frontend
+  labels:
+    security-zone: frontend
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backend
+  labels:
+    security-zone: backend
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mongodb
+  labels:
+    security-zone: mongodb
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rabbitmq
+  labels:
+    security-zone: rabbitmq

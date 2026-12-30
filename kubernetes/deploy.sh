@@ -3,7 +3,7 @@ set -euo pipefail
 
 KUBERNETES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPOSITORY_DIR="$(cd -- "${KUBERNETES_DIR}/.." && pwd)"
-NAMESPACE="kubernetes-assignment"
+NAMESPACES=("frontend" "backend" "mongodb" "rabbitmq")
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 
 if [[ ! "${IMAGE_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
@@ -32,17 +32,44 @@ fi
 
 /bin/sh "${KUBERNETES_DIR}/scripts/mongodb-backup.sh" --ensure-mount
 
-SECRET_NAMES=("rabbitmq-credentials" "mongodb-credentials")
+cd "${REPOSITORY_DIR}"
+kubectl apply -f kubernetes/namespace.yaml
+
+SECRET_NAMES=("rabbitmq-credentials" "mongodb-credentials" "backend-credentials")
+SECRET_NAMESPACES=("rabbitmq" "mongodb" "backend")
 SECRET_FILES=(
   "${KUBERNETES_DIR}/secrets/rabbitmq-secret.yaml"
   "${KUBERNETES_DIR}/secrets/mongodb-secret.yaml"
+  "${KUBERNETES_DIR}/secrets/backend-secret.yaml"
 )
 for index in "${!SECRET_NAMES[@]}"; do
-  if [[ ! -f "${SECRET_FILES[$index]}" ]] &&
-    ! kubectl get secret "${SECRET_NAMES[$index]}" -n "${NAMESPACE}" >/dev/null 2>&1; then
+  secret_file="${SECRET_FILES[$index]}"
+  if [[ -f "${secret_file}" ]]; then
+    if ! grep -Eq "^[[:space:]]+namespace:[[:space:]]+${SECRET_NAMESPACES[$index]}[[:space:]]*$" \
+      "${secret_file}"; then
+      printf 'Expected namespace "%s" in %s.\n' \
+        "${SECRET_NAMESPACES[$index]}" "${secret_file}" >&2
+      printf 'Update the ignored local Secret manifest before deploying.\n' >&2
+      exit 1
+    fi
+    kubectl apply -f "${secret_file}"
+  fi
+
+  if ! kubectl get secret "${SECRET_NAMES[$index]}" \
+    -n "${SECRET_NAMESPACES[$index]}" >/dev/null 2>&1; then
     printf 'Required Kubernetes Secret is missing: %s\n' "${SECRET_NAMES[$index]}" >&2
     printf 'Create it from %s or provision it in the cluster before deployment.\n' \
-      "${SECRET_FILES[$index]}" >&2
+      "${secret_file}" >&2
+    exit 1
+  fi
+done
+
+for secret in "mongodb-server-tls:mongodb" "mongodb-client-tls:backend"; do
+  secret_name="${secret%%:*}"
+  secret_namespace="${secret##*:}"
+  if ! kubectl get secret "${secret_name}" -n "${secret_namespace}" >/dev/null 2>&1; then
+    printf 'Required TLS Secret is missing: %s/%s\n' "${secret_namespace}" "${secret_name}" >&2
+    printf 'Create it with: bash kubernetes/scripts/prepare-mongodb-tls.sh\n' >&2
     exit 1
   fi
 done
@@ -58,28 +85,21 @@ for image in \
   fi
 done
 
-cd "${REPOSITORY_DIR}"
-
-kubectl apply -f kubernetes/namespace.yaml
-for secret_file in "${SECRET_FILES[@]}"; do
-  if [[ -f "${secret_file}" ]]; then
-    kubectl apply -f "${secret_file}"
-  fi
-done
 kubectl apply \
   -f kubernetes/configmaps/backend-configmap.yaml \
   -f kubernetes/configmaps/frontend-configmap.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml
+kubectl apply -f kubernetes/network-policies.yaml
 kubectl apply -f kubernetes/services/
 kubectl apply \
   -f kubernetes/workloads/rabbitmq.yaml \
   -f kubernetes/workloads/mongodb.yaml
 
-kubectl rollout status "statefulset/rabbitmq" -n "${NAMESPACE}" --timeout=5m
-kubectl rollout status "statefulset/mongodb" -n "${NAMESPACE}" --timeout=5m
+kubectl rollout status "statefulset/rabbitmq" -n rabbitmq --timeout=5m
+kubectl rollout status "statefulset/mongodb" -n mongodb --timeout=5m
 kubectl create configmap mongodb-backup-script \
   --from-file=backup.sh=kubernetes/scripts/mongodb-backup.sh \
-  --namespace="${NAMESPACE}" \
+  --namespace=mongodb \
   --dry-run=client \
   -o yaml | kubectl apply -f -
 kubectl apply -f kubernetes/workloads/mongodb-backup-cronjob.yaml
@@ -88,10 +108,14 @@ sed "s|kubernetes-assignment-backend:latest|kubernetes-assignment-backend:${IMAG
   kubernetes/workloads/backend.yaml | kubectl apply -f -
 sed "s|kubernetes-assignment-frontend:latest|kubernetes-assignment-frontend:${IMAGE_TAG}|g" \
   kubernetes/workloads/frontend.yaml | kubectl apply -f -
-kubectl rollout status "deployment/backend" -n "${NAMESPACE}" --timeout=5m
-kubectl rollout status "deployment/frontend" -n "${NAMESPACE}" --timeout=5m
+kubectl rollout status "deployment/backend" -n backend --timeout=5m
+kubectl rollout status "deployment/frontend" -n frontend --timeout=5m
 
-kubectl get pods,services,pvc -n "${NAMESPACE}"
-kubectl get deployments backend frontend -n "${NAMESPACE}" \
+for namespace in "${NAMESPACES[@]}"; do
+  kubectl get pods,services,pvc -n "${namespace}"
+done
+kubectl get deployment backend -n backend \
   -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
-printf '\nGet the frontend URL with: minikube service frontend --url -n %s\n' "${NAMESPACE}"
+kubectl get deployment frontend -n frontend \
+  -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
+printf '\nGet the frontend URL with: minikube service frontend --url -n frontend\n'
