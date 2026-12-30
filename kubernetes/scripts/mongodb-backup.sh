@@ -119,7 +119,7 @@ trap 'rm -f "$partial"' EXIT
 
 mongodump \
   --uri="${MONGODB_URI}" \
-  --tlsCAFile=/etc/mongodb-tls/ca.crt \
+  --sslCAFile=/etc/mongodb-tls/ca.crt \
   --db=order_processing \
   --archive="${partial}" \
   --gzip
