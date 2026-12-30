@@ -469,15 +469,21 @@ kubectl get deployment frontend -n frontend \
 The frontend is exposed on NodePort `30081` (Service port `80`):
 
 ```sh
-minikube service frontend --url -n frontend
+minikube service frontend -n frontend
 ```
 
-RabbitMQ management is internal-only. For temporary local access:
+With the Podman driver on macOS, Minikube provides access through a local
+tunnel; keep the command running while using the frontend. Press `Ctrl+C` to
+stop it.
+
+RabbitMQ management is internal-only. Forward its port for temporary local
+access:
 
 ```sh
 kubectl port-forward -n rabbitmq svc/rabbitmq-management 15672:15672
 ```
 
-Then open `http://localhost:15672` and sign in with `rabbitmq-credentials`.
-Only the frontend is exposed through a NodePort; backend, AMQP, and MongoDB
-traffic remains cluster-internal.
+Keep that command running and open `http://localhost:15672`; sign in with the
+credentials from `rabbitmq-credentials`. Stop the forwarding with `Ctrl+C`.
+Only the frontend is exposed through a NodePort; backend, RabbitMQ (including
+its management interface), and MongoDB remain cluster-internal.
