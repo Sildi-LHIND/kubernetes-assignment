@@ -24,7 +24,7 @@ Run the commands below from the repository root.
 | `workloads/` | Deployments, StatefulSets, and CronJobs |
 | `configmaps/` | Runtime configuration and MongoDB initialization |
 | `secrets/` | Local Secret manifests; examples are in `secrets/examples/` |
-| `network-policies.yaml` | Namespace isolation and allowed application traffic |
+| `network-policies/` | Per-namespace isolation and allowed application traffic |
 
 Application Deployments and StatefulSets run as single replicas.
 
@@ -275,7 +275,7 @@ kubectl apply -f kubernetes/secrets/rabbitmq-secret.yaml \
 kubectl apply -f kubernetes/configmaps/backend-configmap.yaml \
   -f kubernetes/configmaps/frontend-configmap.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml
-kubectl apply -f kubernetes/network-policies.yaml
+kubectl apply -f kubernetes/network-policies/
 kubectl apply -f kubernetes/services/
 kubectl apply -f kubernetes/workloads/rabbitmq.yaml \
   -f kubernetes/workloads/mongodb.yaml
@@ -367,7 +367,7 @@ in MongoDB, but old parking-queue messages are not retained.
 
    ```sh
    bash kubernetes/scripts/prepare-mongodb-tls.sh
-   kubectl apply -f kubernetes/network-policies.yaml
+   kubectl apply -f kubernetes/network-policies/
    kubectl apply -f kubernetes/secrets/mongodb-secret.yaml \
      -f kubernetes/configmaps/mongodb-init-configmap.yaml \
      -f kubernetes/services/mongodb.yaml \
@@ -409,7 +409,7 @@ contain the credentials used by the initialization script:
 ```sh
 kubectl apply -f kubernetes/namespace.yaml
 bash kubernetes/scripts/prepare-mongodb-tls.sh
-kubectl apply -f kubernetes/network-policies.yaml
+kubectl apply -f kubernetes/network-policies/
 kubectl apply -f kubernetes/secrets/mongodb-secret.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml \
   -f kubernetes/services/mongodb.yaml \
