@@ -2,8 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backend-config
-  namespace: kubernetes-assignment
+  namespace: backend
 data:
-  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_HOST: rabbitmq.rabbitmq.svc.cluster.local
   SPRING_RABBITMQ_PORT: "5672"
   ORDER_PROCESSING_DELAY_MS: "2000"

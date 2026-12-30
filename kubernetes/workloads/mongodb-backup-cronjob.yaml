@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: mongodb-backup
-  namespace: kubernetes-assignment
+  namespace: mongodb
   labels:
     app.kubernetes.io/name: mongodb-backup
 spec:
@@ -37,12 +37,15 @@ spec:
                   valueFrom:
                     secretKeyRef:
                       name: mongodb-credentials
-                      key: MONGODB_URI
+                      key: MONGO_BACKUP_URI
               volumeMounts:
                 - name: local-backups
                   mountPath: /backups
                 - name: backup-script
                   mountPath: /scripts
+                  readOnly: true
+                - name: mongodb-tls
+                  mountPath: /etc/mongodb-tls
                   readOnly: true
               resources:
                 requests:
@@ -60,3 +63,6 @@ spec:
               configMap:
                 name: mongodb-backup-script
                 defaultMode: 0444
+            - name: mongodb-tls
+              secret:
+                secretName: mongodb-server-tls

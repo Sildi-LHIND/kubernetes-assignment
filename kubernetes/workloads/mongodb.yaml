@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: mongodb
-  namespace: kubernetes-assignment
+  namespace: mongodb
   labels:
     app.kubernetes.io/name: mongodb
 spec:
@@ -28,6 +28,11 @@ spec:
         - name: mongodb
           image: mongo:8.0
           imagePullPolicy: IfNotPresent
+          args:
+            - --tlsMode=requireTLS
+            - --tlsCertificateKeyFile=/etc/mongodb-tls/server.pem
+            - --tlsCAFile=/etc/mongodb-tls/ca.crt
+            - --tlsAllowConnectionsWithoutCertificates
           ports:
             - name: mongodb
               containerPort: 27017
@@ -52,6 +57,16 @@ spec:
                 secretKeyRef:
                   name: mongodb-credentials
                   key: MONGO_APP_PASSWORD
+            - name: MONGO_BACKUP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-credentials
+                  key: MONGO_BACKUP_USERNAME
+            - name: MONGO_BACKUP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-credentials
+                  key: MONGO_BACKUP_PASSWORD
             - name: MONGO_INITDB_DATABASE
               value: order_processing
           volumeMounts:
@@ -59,6 +74,9 @@ spec:
               mountPath: /data/db
             - name: init-scripts
               mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: mongodb-tls
+              mountPath: /etc/mongodb-tls
               readOnly: true
           startupProbe:
             tcpSocket:
@@ -85,6 +103,9 @@ spec:
           configMap:
             name: mongodb-init
             defaultMode: 0755
+        - name: mongodb-tls
+          secret:
+            secretName: mongodb-server-tls
   volumeClaimTemplates:
     - metadata:
         name: data
