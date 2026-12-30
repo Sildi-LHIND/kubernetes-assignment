@@ -89,7 +89,7 @@ kubectl apply \
   -f kubernetes/configmaps/backend-configmap.yaml \
   -f kubernetes/configmaps/frontend-configmap.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml
-kubectl apply -f kubernetes/network-policies.yaml
+kubectl apply -f kubernetes/network-policies/
 kubectl apply -f kubernetes/services/
 kubectl apply \
   -f kubernetes/workloads/rabbitmq.yaml \

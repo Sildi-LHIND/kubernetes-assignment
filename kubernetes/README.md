@@ -24,7 +24,7 @@ Run the commands below from the repository root.
 | `workloads/` | Deployments, StatefulSets, and CronJobs |
 | `configmaps/` | Runtime configuration and MongoDB initialization |
 | `secrets/` | Local Secret manifests; examples are in `secrets/examples/` |
-| `network-policies.yaml` | Namespace isolation and allowed application traffic |
+| `network-policies/` | Per-namespace isolation and allowed application traffic |
 
 Application Deployments and StatefulSets run as single replicas.
 
@@ -275,7 +275,7 @@ kubectl apply -f kubernetes/secrets/rabbitmq-secret.yaml \
 kubectl apply -f kubernetes/configmaps/backend-configmap.yaml \
   -f kubernetes/configmaps/frontend-configmap.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml
-kubectl apply -f kubernetes/network-policies.yaml
+kubectl apply -f kubernetes/network-policies/
 kubectl apply -f kubernetes/services/
 kubectl apply -f kubernetes/workloads/rabbitmq.yaml \
   -f kubernetes/workloads/mongodb.yaml
@@ -367,7 +367,7 @@ in MongoDB, but old parking-queue messages are not retained.
 
    ```sh
    bash kubernetes/scripts/prepare-mongodb-tls.sh
-   kubectl apply -f kubernetes/network-policies.yaml
+   kubectl apply -f kubernetes/network-policies/
    kubectl apply -f kubernetes/secrets/mongodb-secret.yaml \
      -f kubernetes/configmaps/mongodb-init-configmap.yaml \
      -f kubernetes/services/mongodb.yaml \
@@ -409,7 +409,7 @@ contain the credentials used by the initialization script:
 ```sh
 kubectl apply -f kubernetes/namespace.yaml
 bash kubernetes/scripts/prepare-mongodb-tls.sh
-kubectl apply -f kubernetes/network-policies.yaml
+kubectl apply -f kubernetes/network-policies/
 kubectl apply -f kubernetes/secrets/mongodb-secret.yaml \
   -f kubernetes/configmaps/mongodb-init-configmap.yaml \
   -f kubernetes/services/mongodb.yaml \
@@ -469,15 +469,21 @@ kubectl get deployment frontend -n frontend \
 The frontend is exposed on NodePort `30081` (Service port `80`):
 
 ```sh
-minikube service frontend --url -n frontend
+minikube service frontend -n frontend
 ```
 
-RabbitMQ management is internal-only. For temporary local access:
+With the Podman driver on macOS, Minikube provides access through a local
+tunnel; keep the command running while using the frontend. Press `Ctrl+C` to
+stop it.
+
+RabbitMQ management is internal-only. Forward its port for temporary local
+access:
 
 ```sh
 kubectl port-forward -n rabbitmq svc/rabbitmq-management 15672:15672
 ```
 
-Then open `http://localhost:15672` and sign in with `rabbitmq-credentials`.
-Only the frontend is exposed through a NodePort; backend, AMQP, and MongoDB
-traffic remains cluster-internal.
+Keep that command running and open `http://localhost:15672`; sign in with the
+credentials from `rabbitmq-credentials`. Stop the forwarding with `Ctrl+C`.
+Only the frontend is exposed through a NodePort; backend, RabbitMQ (including
+its management interface), and MongoDB remain cluster-internal.
